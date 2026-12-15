@@ -928,6 +928,7 @@ Authorization: &lt;secret&gt;</pre>
         <div style="display:flex;gap:10px">
           <el-button type="primary" style="flex:1" :loading="publicTokenLoading" @click="generatePublicToken">生成 / 重置</el-button>
           <el-button style="flex:1" :disabled="!publicToken" @click="copyPublicToken">复制</el-button>
+          <el-button style="flex:1" :disabled="!publicToken" :loading="publicTokenTesting" @click="testPublicToken">测试取件</el-button>
         </div>
       </el-dialog>
       <el-dialog v-model="aiCodeFilterShow" class="forward-dialog" @closed="resetAiCodeFilter">
@@ -989,6 +990,7 @@ const autoCleanShow = ref(false)
 const publicTokenShow = ref(false)
 const publicToken = ref('')
 const publicTokenLoading = ref(false)
+const publicTokenTesting = ref(false)
 const aiCodeFilterShow = ref(false)
 const turnstileShow = ref(false)
 const tgSettingShow = ref(false)
@@ -1792,6 +1794,28 @@ async function generatePublicToken() {
 async function copyPublicToken() {
   await navigator.clipboard.writeText(publicToken.value)
   ElMessage({message: '已复制', type: 'success', plain: true})
+}
+
+async function testPublicToken() {
+  publicTokenTesting.value = true
+  try {
+    const res = await fetch('/api/public/emailList', {
+      method: 'POST',
+      headers: {'Authorization': publicToken.value, 'Content-Type': 'application/json'},
+      body: JSON.stringify({num: 1, size: 5})
+    })
+    const json = await res.json()
+    if (json.code === 200 && Array.isArray(json.data)) {
+      const first = json.data[0]
+      ElMessage({message: '取件成功，共 ' + json.data.length + ' 封' + (first ? '，最新：' + first.subject : ''), type: 'success', plain: true, duration: 6000})
+    } else {
+      ElMessage({message: '取件失败：' + (json.message || res.status), type: 'error', plain: true})
+    }
+  } catch (e) {
+    ElMessage({message: '取件失败：' + e.message, type: 'error', plain: true})
+  } finally {
+    publicTokenTesting.value = false
+  }
 }
 
 </script>
