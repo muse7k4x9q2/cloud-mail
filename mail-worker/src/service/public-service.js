@@ -14,6 +14,7 @@ import { isDel, roleConst } from '../const/entity-const';
 import email from '../entity/email';
 import userService from './user-service';
 import KvConst from '../const/kv-const';
+import userContext from '../security/user-context';
 
 const publicService = {
 
@@ -169,6 +170,15 @@ const publicService = {
 
 		await c.env.kv.put(KvConst.PUBLIC_KEY, uuid);
 
+		return {token: uuid}
+	},
+
+	async genTokenBySession(c) {
+		if (userContext.getUser(c)?.email !== c.env.admin) {
+			throw new BizError(t('notAdmin'));
+		}
+		const uuid = uuidv4();
+		await c.env.kv.put(KvConst.PUBLIC_KEY, uuid);
 		return {token: uuid}
 	},
 
