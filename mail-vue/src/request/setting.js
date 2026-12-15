@@ -20,6 +20,10 @@ export function deleteBackground() {
     return http.delete('/setting/deleteBackground')
 }
 
+export function genPublicToken() {
+    return http.post('/setting/genPublicToken')
+}
+
 export function setBlackList(params) {
     return http.put('/setting/setBlacklist', params)
 }
