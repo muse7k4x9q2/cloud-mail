@@ -217,6 +217,20 @@
                   </el-button>
                 </div>
               </div>
+              <div class="setting-item">
+                <div>
+                  <span>开放 API Token</span>
+                  <el-tooltip effect="dark" content="用于 API 取件（/api/public/emailList）。重新生成会使旧 token 失效，token 可读取全部邮件，请勿外发">
+                    <Icon class="warning" icon="fe:warning" width="18" height="18"/>
+                  </el-tooltip>
+                </div>
+                <div>
+                  <el-button class="opt-button" style="margin-top: 0" @click="openPublicToken" size="small"
+                             type="primary">
+                    <Icon icon="fluent:settings-48-regular" width="16" height="16"/>
+                  </el-button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -905,6 +919,17 @@ Authorization: &lt;secret&gt;</pre>
         </el-form>
         <el-button type="primary" style="width: 100%;" :loading="settingLoading" @click="saveAutoClean">{{ $t('save') }}</el-button>
       </el-dialog>
+      <el-dialog v-model="publicTokenShow" title="开放 API Token" class="forward-dialog" @closed="publicToken = ''">
+        <el-form>
+          <el-form-item label="Token（重新生成会使旧 token 失效）" label-position="top">
+            <el-input v-model="publicToken" readonly placeholder="点击下方按钮生成"/>
+          </el-form-item>
+        </el-form>
+        <div style="display:flex;gap:10px">
+          <el-button type="primary" style="flex:1" :loading="publicTokenLoading" @click="generatePublicToken">生成 / 重置</el-button>
+          <el-button style="flex:1" :disabled="!publicToken" @click="copyPublicToken">复制</el-button>
+        </div>
+      </el-dialog>
       <el-dialog v-model="aiCodeFilterShow" class="forward-dialog" @closed="resetAiCodeFilter">
         <template #header>
           <div class="forward-head">
@@ -927,7 +952,7 @@ Authorization: &lt;secret&gt;</pre>
 
 <script setup>
 import {computed, defineOptions, nextTick, reactive, ref} from "vue";
-import {deleteBackground, setBackground, setBlackList, settingQuery, settingSet} from "@/request/setting.js";
+import {deleteBackground, genPublicToken, setBackground, setBlackList, settingQuery, settingSet} from "@/request/setting.js";
 import {useSettingStore} from "@/store/setting.js";
 import {useUiStore} from "@/store/ui.js";
 import {useUserStore} from "@/store/user.js";
@@ -961,6 +986,9 @@ const editTitleShow = ref(false)
 const resendTokenFormShow = ref(false)
 const blackFormShow = ref(false)
 const autoCleanShow = ref(false)
+const publicTokenShow = ref(false)
+const publicToken = ref('')
+const publicTokenLoading = ref(false)
 const aiCodeFilterShow = ref(false)
 const turnstileShow = ref(false)
 const tgSettingShow = ref(false)
@@ -1746,6 +1774,26 @@ function editSetting(settingForm, refreshStatus = true) {
     clearS3Loading.value = false
   })
 }
+function openPublicToken() {
+  publicToken.value = ''
+  publicTokenShow.value = true
+}
+
+async function generatePublicToken() {
+  publicTokenLoading.value = true
+  try {
+    const data = await genPublicToken()
+    publicToken.value = data.token
+  } finally {
+    publicTokenLoading.value = false
+  }
+}
+
+async function copyPublicToken() {
+  await navigator.clipboard.writeText(publicToken.value)
+  ElMessage({message: '已复制', type: 'success', plain: true})
+}
+
 </script>
 
 <style scoped lang="scss">
