@@ -12,6 +12,11 @@ app.post('/public/emailList', async (c) => {
 	return c.json(result.ok(list));
 });
 
+app.post('/setting/genPublicToken', async (c) => {
+	const data = await publicService.genTokenBySession(c);
+	return c.json(result.ok(data));
+});
+
 app.post('/public/addUser', async (c) => {
 	await publicService.addUser(c, await c.req.json());
 	return c.json(result.ok());
