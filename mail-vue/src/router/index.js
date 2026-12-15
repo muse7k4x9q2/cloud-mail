@@ -2,13 +2,13 @@ import {createRouter, createWebHistory} from 'vue-router'
 import NProgress from 'nprogress';
 import {useUiStore} from "@/store/ui.js";
 import {useSettingStore} from "@/store/setting.js";
+import {useUserStore} from "@/store/user.js";
 import {cvtR2Url} from "@/utils/convert.js";
 
 const routes = [
     {
         path: '/',
         name: 'layout',
-        redirect: '/inbox',
         component: () => import('@/layout/index.vue'),
         children: [
             {
@@ -103,6 +103,12 @@ router.beforeEach((to, from, next) => {
     }
 
     const token = localStorage.getItem('token')
+
+    if (token && to.name === 'layout') {
+        const permKeys = useUserStore().user.permKeys || []
+        const canViewAllMail = permKeys.includes('*') || permKeys.includes('all-email:query')
+        return next({name: canViewAllMail ? 'all-email' : 'email'})
+    }
 
     if (!token && !to.path.startsWith('/login')) {
         return next({name: 'login'})
